@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>コミュニケーションタイプ判定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F4EE;
+    --ink: #1F2430;
+    --ink-soft: #2A2E35;
+    --muted: #8B8577;
+    --line: #E7E1D3;
+    --gold: #C9A227;
+    --a: #4F9E8E; --a-bg:#E8F3F0;
+    --b: #D4A72C; --b-bg:#FBF3DC;
+    --c: #5C6FA0; --c-bg:#EAEDF6;
+    --d: #C96B6B; --d-bg:#F7E9E9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background: var(--paper); color: var(--ink-soft);
+    font-family: 'Zen Kaku Gothic New', sans-serif; }
+  #app { min-height: 100vh; display:flex; justify-content:center; }
+  .wrap { max-width: 480px; width:100%; padding: 40px 20px 48px; }
+  .eyebrow { font-size:11px; letter-spacing:0.18em; font-weight:700; color: var(--muted); margin-bottom:10px; }
+  .hidden { display:none !important; }
+
+  .fade { animation: fadeIn 0.35s ease both; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .fade { animation:none; } }
+
+  .intro-wrap { padding-top: 56px; }
+  h1 { font-family:'Shippori Mincho', serif; font-weight:700; font-size:34px; line-height:1.35; margin:0 0 20px; color: var(--ink); }
+  h2 { font-family:'Shippori Mincho', serif; font-weight:700; font-size:20px; margin:0 0 14px; color: var(--ink); }
+  .intro-body { font-size:15px; line-height:1.9; color:#4B4F58; margin-bottom:28px; }
+  .intro-meta { display:flex; align-items:center; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 8px; margin-bottom:32px; }
+  .intro-meta-item { flex:1; text-align:center; display:flex; flex-direction:column; gap:4px; }
+  .intro-meta-num { font-family:'Shippori Mincho', serif; font-size:24px; font-weight:700; color: var(--ink); }
+  .intro-meta-label { font-size:11px; color: var(--muted); letter-spacing:0.05em; }
+  .intro-meta-divider { width:1px; height:32px; background: var(--line); }
+  button { font-family: inherit; cursor:pointer; transition: all 0.15s ease; }
+  button:active { transform: scale(0.97); }
+  .btn-primary { width:100%; padding:16px; background: var(--ink); color: var(--paper); border:none; border-radius:10px; font-size:15px; font-weight:700; letter-spacing:0.05em; }
+
+  .progress-track { height:6px; background: var(--line); border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; background: var(--gold); transition: width 0.4s ease; width:0%; }
+  .progress-label { font-size:12px; color: var(--muted); margin:10px 0 18px; letter-spacing:0.04em; }
+  .progress-label .num { font-family:'Shippori Mincho', serif; font-size:20px; color: var(--ink-soft); }
+  .instruction { font-size:13.5px; line-height:1.7; color:#5A5E67; margin-bottom:18px; }
+  .option-list { display:flex; flex-direction:column; gap:10px; margin-bottom:28px; }
+  .option-row { display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .option-row.is-most { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .option-row.is-least { border-color:#B7AF9C; background:#F2EFE7; }
+  .option-letter { font-family:'Shippori Mincho', serif; font-weight:700; font-size:16px; color:#B7AF9C; width:18px; flex-shrink:0; }
+  .option-text { font-size:14px; line-height:1.5; flex:1; }
+  .option-toggles { display:flex; gap:6px; flex-shrink:0; }
+  .toggle-btn { width:34px; height:34px; border-radius:8px; border:1px solid #DAD3C2; background:#FBFAF6; font-size:13px; font-weight:700; color:#A39B87; }
+  .toggle-btn.active-most { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .toggle-btn.active-least { background:#B7AF9C; border-color:#B7AF9C; color:#fff; }
+  .nav-row { display:flex; gap:10px; }
+  .btn-ghost { flex:0 0 96px; padding:14px; background:transparent; border:1px solid #D9D2C1; border-radius:10px; color:#5A5E67; font-size:14px; font-weight:600; }
+  .btn-next { flex:1; padding:14px; background: var(--ink); color: var(--paper); border:none; border-radius:10px; font-size:14px; font-weight:700; letter-spacing:0.03em; }
+  .btn-next:disabled { opacity:0.35; cursor:not-allowed; }
+
+  .result-hero { border-radius:16px; padding:26px 22px; margin-bottom:24px; }
+  .result-hero-label { font-size:12px; font-weight:700; letter-spacing:0.08em; margin-bottom:8px; }
+  .result-hero-type { font-family:'Shippori Mincho', serif; font-weight:700; font-size:26px; line-height:1.3; margin-bottom:4px; }
+  .result-hero-en { font-size:12px; letter-spacing:0.08em; margin-bottom:14px; opacity:0.85; }
+  .result-hero-wants { display:inline-block; font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; background:rgba(255,255,255,0.6); margin-bottom:14px; }
+  .result-hero-desc { font-size:13.5px; line-height:1.85; color:#4B4F58; margin-bottom:14px; }
+  .result-hero-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .result-hero-chip { font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid currentColor; }
+
+  .quadrant-section { margin-bottom:30px; }
+  .quadrant-frame { position:relative; padding: 28px 28px 34px 40px; }
+  .quadrant-axis-top { position:absolute; top:0; left:50%; transform:translateX(-50%); font-size:11px; color:var(--muted); font-weight:700; letter-spacing:0.05em; text-align:center; }
+  .quadrant-axis-bottom { position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-size:11px; color:var(--muted); font-weight:700; letter-spacing:0.05em; text-align:center; }
+  .quadrant-axis-left { position:absolute; left:0; top:50%; transform:translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font-size:11px; color:var(--muted); font-weight:700; letter-spacing:0.05em; }
+  .quadrant-axis-right { position:absolute; right:0; top:50%; transform:translateY(-50%); writing-mode: vertical-rl; font-size:11px; color:var(--muted); font-weight:700; letter-spacing:0.05em; }
+  .quadrant-grid { display:grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap:8px; position:relative; }
+  .quadrant-grid::before { content:""; position:absolute; left:50%; top:-14px; bottom:-14px; width:1px; background:var(--line); }
+  .quadrant-grid::after { content:""; position:absolute; top:50%; left:-14px; right:-14px; height:1px; background:var(--line); }
+  .quad-cell { border-radius:12px; padding:14px 10px; text-align:center; position:relative; }
+  .quad-cell.is-top { box-shadow: 0 0 0 2px currentColor inset; }
+  .quad-name { font-family:'Shippori Mincho', serif; font-weight:700; font-size:14px; margin-bottom:2px; }
+  .quad-en { font-size:9.5px; letter-spacing:0.06em; opacity:0.8; margin-bottom:10px; }
+  .quad-score-box { background:#fff; border-radius:8px; padding:10px 4px; }
+  .quad-score-label { font-size:9.5px; color:var(--muted); margin-bottom:2px; }
+  .quad-score-num { font-family:'Shippori Mincho', serif; font-size:22px; font-weight:700; }
+
+  .gauge-block { display:flex; flex-direction:column; gap:16px; margin-bottom:30px; }
+  .gauge-head { display:flex; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .gauge-letter { font-family:'Shippori Mincho', serif; font-weight:700; font-size:16px; }
+  .gauge-name { font-size:13px; color:#5A5E67; flex:1; }
+  .gauge-score { font-size:14px; font-weight:700; font-family:'Shippori Mincho', serif; }
+  .gauge-track { height:10px; background:#EDE8DB; border-radius:4px; overflow:hidden; }
+  .gauge-fill { height:100%; border-radius:4px; width:0%; transition: width 0.9s cubic-bezier(0.16,1,0.3,1); }
+  @media (prefers-reduced-motion: reduce) { .gauge-fill { transition:none; } }
+
+  .detail-block { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:24px; }
+  .detail-cols { display:flex; flex-direction:column; gap:18px; }
+  .detail-col-title { font-size:13px; font-weight:700; margin-bottom:8px; padding:4px 10px; border-radius:6px; display:inline-block; }
+  .detail-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .detail-list li { font-size:12.5px; line-height:1.6; color:#4B4F58; padding-left:14px; position:relative; }
+  .detail-list li::before { content:"・"; position:absolute; left:0; }
+
+  .legend-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:32px; }
+  .legend-card { background:#fff; border:1.5px solid; border-radius:10px; padding:14px 16px; }
+  .legend-top { display:flex; align-items:baseline; gap:8px; margin-bottom:2px; }
+  .legend-letter { font-family:'Shippori Mincho', serif; font-weight:700; font-size:15px; }
+  .legend-name { font-size:13.5px; font-weight:700; color: var(--ink-soft); }
+  .legend-en { font-size:10.5px; color:var(--muted); margin-bottom:8px; }
+  .legend-wants { display:inline-block; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:14px; margin-bottom:8px; }
+  .legend-desc { font-size:12.5px; line-height:1.7; color:#6A6E76; }
+
+  .btn-restart { width:100%; padding:15px; background:transparent; border:1.5px solid var(--ink); border-radius:10px; color: var(--ink); font-size:14px; font-weight:700; margin-bottom:16px; }
+  .footer-note { font-size:11px; color:#B0A98F; text-align:center; }
+
+  button:focus-visible, .toggle-btn:focus-visible { outline: 2px solid var(--gold); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="wrap intro-wrap fade" id="screen-intro">
+    <div class="eyebrow">MIRAIBA DIAGNOSTIC SHEET</div>
+    <h1>コミュニケーション<br />タイプ判定</h1>
+    <p class="intro-body">
+      全25問。各設問の4つの文章から、最も<b>当てはまるもの</b>と最も<b>当てはまらないもの</b>を1つずつ選んでいくと、あなたのコミュニケーションの傾向がA〜D、4タイプのバランスで見えてきます。
+    </p>
+    <div class="intro-meta">
+      <div class="intro-meta-item"><span class="intro-meta-num">25</span><span class="intro-meta-label">設問</span></div>
+      <div class="intro-meta-divider"></div>
+      <div class="intro-meta-item"><span class="intro-meta-num">4</span><span class="intro-meta-label">タイプ</span></div>
+      <div class="intro-meta-divider"></div>
+      <div class="intro-meta-item"><span class="intro-meta-num">約5</span><span class="intro-meta-label">分</span></div>
+    </div>
+    <button class="btn-primary" id="btn-start">診断をはじめる</button>
+  </div>
+
+  <div class="wrap hidden" id="screen-quiz">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-label">設問 <span class="num" id="q-index">01</span> / 25</div>
+    <p class="instruction">最も<b>当てはまる</b>ものに①、最も<b>当てはまらない</b>ものに②を選んでください</p>
+    <div class="option-list" id="option-list"></div>
+    <div class="nav-row">
+      <button class="btn-ghost" id="btn-back">戻る</button>
+      <button class="btn-next" id="btn-next" disabled>次へ</button>
+    </div>
+  </div>
+
+  <div class="wrap hidden" id="screen-result">
+    <div class="eyebrow">DIAGNOSTIC RESULT</div>
+
+    <div class="result-hero" id="result-hero">
+      <div class="result-hero-label" id="result-label">あなたの傾向は</div>
+      <div class="result-hero-type" id="result-type"></div>
+      <div class="result-hero-en" id="result-en"></div>
+      <div class="result-hero-wants" id="result-wants"></div>
+      <div class="result-hero-desc" id="result-desc"></div>
+      <div class="result-hero-chips" id="result-chips"></div>
+    </div>
+
+    <div class="quadrant-section">
+      <h2>4タイプ・ポジショニング</h2>
+      <div class="quadrant-frame">
+        <div class="quadrant-axis-top">ポジティブ（積極的）</div>
+        <div class="quadrant-axis-bottom">ネガティブ（消極的）</div>
+        <div class="quadrant-axis-left">オープン（開放的）</div>
+        <div class="quadrant-axis-right">クロース（閉鎖的）</div>
+        <div class="quadrant-grid" id="quadrant-grid"></div>
+      </div>
+    </div>
+
+    <div class="gauge-block" id="gauge-block"></div>
+
+    <div class="detail-block" id="detail-block"></div>
+
+    <div class="legend-grid" id="legend-grid"></div>
+
+    <button class="btn-restart" id="btn-restart">もう一度診断する</button>
+    <div class="footer-note">© MIRAIBA Co.,Ltd. の判定シートを元に構成</div>
+  </div>
+</div>
+
+<script>
+  var QUESTIONS = [
+    { A:"気を遣いすぎて疲れることがある", B:"落ち込んでも次の日には忘れていることが多い", C:"細かいことが気になる方だ", D:"人に合わせることが苦手である" },
+    { A:"できれば人を叱りたくない", B:"感情的になりやすい", C:"人に与えるアドバイスが感情より方法を伝えることが多い", D:"スピーディーな判断をする方だ" },
+    { A:"人と争うのが好きではない", B:"人に良く思われることが多い", C:"規範と基準を重視するタイプだ", D:"プロセスよりも成果を重視する方だ" },
+    { A:"遠慮しがちなところがある", B:"どちらかというと直感的に行動する", C:"突飛なアイデアより秩序だったアプローチで解決する", D:"自分で何でもしがちである" },
+    { A:"人の役に立ちたいと思っている", B:"思っていることは自由に表現したい", C:"仕事は量より質と考える", D:"権威ある立場になりたいと思う" },
+    { A:"内気なところがある", B:"少し大げさなところがある", C:"どちらかというと控えめである", D:"押しが強すぎるところがある" },
+    { A:"穏やかな性格である", B:"性格が明るい方である", C:"マイペースである", D:"ワンマンになりがちである" },
+    { A:"誘いを断ることが苦手である", B:"はっきりとものをいう方だ", C:"理由を尋ねることが多い", D:"誘われても嫌なときは断れる" },
+    { A:"人に教えることが好きである", B:"表現が大袈裟である", C:"ネットからいつも情報を収集している", D:"積極的な考え方が好きである" },
+    { A:"誘われると断れない", B:"いらないものも捨てられない", C:"衝動買いをすることはあまりない", D:"冷たい人と思われることがある" },
+    { A:"人の話はよく聞く方である", B:"話が長いと言われる", C:"理屈っぽい話をする", D:"人から管理されることが嫌いだ" },
+    { A:"広く浅い付き合いが得意である", B:"社交的な方だ", C:"無駄遣いはあまりしない", D:"だらだらと長い飲み会は正直苦手だ" },
+    { A:"人に忠誠を誓う方である", B:"直観的である", C:"どちらかというと真面目である", D:"挑戦は受けて立つタイプだ" },
+    { A:"世話好きな方である", B:"しゃべりすぎるところがある", C:"理論だっていない話は納得できない", D:"だらだらと動くのが嫌いである" },
+    { A:"フォロワーとしての仕事を得意とする", B:"人を楽しませるのが得意だ", C:"資料作成が得意である", D:"精力的に働いている" },
+    { A:"優柔不断なところがある", B:"少々見栄っ張りである", C:"頑固である", D:"結果こそ全てだと思う" },
+    { A:"安定した仕事環境を望んでいる", B:"細かい作業が苦手である", C:"早い仕事より正確な仕事をしたいと思う", D:"どんな仕事もチャレンジしてみるタイプだ" },
+    { A:"チームの一員として認められたいと思っている", B:"どちらかというと楽観的な方だ", C:"仕事はわりと正確である", D:"仕事はできる方である" },
+    { A:"困っている人がいたらついつい助けてしまう", B:"軽率な発言がある", C:"わりと慎重に行動する", D:"現実主義である" },
+    { A:"自己主張が苦手である", B:"整理整頓が苦手である", C:"論理的に説明しがちである", D:"現状に満足しないことが多い" },
+    { A:"でしゃばるのは好きではない", B:"愛想が良い方である", C:"丹念に物事を進める", D:"大事なことは人に任せられない" },
+    { A:"忍耐力がある方だ", B:"人から大雑把だと言われる", C:"準備をわりときっちりする", D:"責任感が強い方だと思う" },
+    { A:"家族が一番大切である", B:"あまりこだわらない", C:"データを集めるのが好き", D:"仕事が好きである" },
+    { A:"前例のないことに挑戦することに特段興味はない", B:"将来のことを考えるとわくわくする", C:"物事を進めるときは計画をたてる", D:"自分の力で物事を成し遂げたい" },
+    { A:"争いを鎮めることが得意である", B:"人の意欲を掻き立てるのが得意だ", C:"人に説明することが得意", D:"何度もリーダーになったことがある" }
+  ];
+
+  var TYPES = {
+    A: {
+      name:"友好・優柔タイプ", en:"Friendly", color:"#4F9E8E", bg:"#E8F3F0",
+      wants:"争いたくない",
+      desc:"４つのタイプの中でも特に人間関係を尊重する人です。家族、友人との関係を大切にし、他者と良い関係を保ちたいと考えます。職場では周囲の仲間を気遣い、協力するため、親切で優しい人であると思われています。",
+      features:["周りを助ける","相手を思いやる","雰囲気が穏やか"],
+      pros:["周囲の人を大切にする","威圧感を与えない","身近な人を大事にする","個人的な相談をしやすい","相手を気遣うことができる","人に教えるのが苦手でない","雰囲気が穏やかである","協力を惜しまない","話を引き出すのが上手い","周囲から好かれている","信頼を得やすい","相手に共感できる"],
+      cons:["周りの意見に流される","断ることが苦手","挑戦に対して消極的","決断が遅い傾向にある","人を叱るのが苦手","仕事より仲間を心配する","単独での業務は不得意","気を遣い過ぎる","口論を嫌う傾向がある","攻撃的な人が苦手","自己主張が少ない","人を引っ張っていくのが苦手"],
+      quadrant: { row:1, col:0 }
+    },
+    B: {
+      name:"楽天・忘却タイプ", en:"Hopeful", color:"#C79A1E", bg:"#FBF3DC",
+      wants:"褒められたい",
+      desc:"物事に前向きに取り組み、明るく活発な雰囲気を持った人です。良好な人間関係を築くため、組織の中では潤滑剤のような存在です。何事にも積極的に挑戦し、他人と異なる手段、アイデアを試そうとします。",
+      features:["楽天的に考える","活発で明るい","未来に関心を持つ"],
+      pros:["良好な人間関係を築く","話し好きである","活発である","説得力がある","情熱的である","アイデアが豊富である","目標が大きい","会話の反応が敏感である","注目を浴びやすい","将来への関心が強い","逆境に打たれ強い","落ち込むことが少ない"],
+      cons:["話が長い","気持ちが表情に出る","オーバーに表現する","自身の直感に頼る","飽きっぽいところがある","後片付けが苦手である","マニュアルを嫌う","過去のことを忘れやすい","感情的になりやすい","反論されることを嫌う","やや慎重さに欠ける","細かい作業が苦手である"],
+      quadrant: { row:0, col:0 }
+    },
+    C: {
+      name:"分析・慎重タイプ", en:"Analytic", color:"#5C6FA0", bg:"#EAEDF6",
+      wants:"不安を除きたい",
+      desc:"冷静に物事を考え、行動する人です。準備を整えて、慎重に仕事を進めます。助言を求められることが多く、論理的に首尾一貫した意見を話すので、一目置かれています。",
+      features:["冷静である","正確に仕事を進める","数字・データに強い"],
+      pros:["正確な仕事を行う","数字が得意","分析力がある","手順を踏んで行う","情報収集力が高い","説明が論理的である","気持ちが表情に出ない","綿密な資料を作る","意見が首尾一貫している","的確な助言を行う","計画立てて実行する","冷静沈着である"],
+      cons:["考えが頑なである","冷たい人と思われがち","活発さに乏しい","即決するのが苦手","データを重視する","行動力に欠ける","自分のペースで進める","考えを変えるのが苦手","理屈にこだわる","物事に根拠を求めがち","表情が豊かでない","突発的な事態に弱い"],
+      quadrant: { row:1, col:1 }
+    },
+    D: {
+      name:"自立・独尊タイプ", en:"Indipendence", color:"#C96B6B", bg:"#F7E9E9",
+      wants:"自分で完遂したい",
+      desc:"強い意志と目標を持って仕事に臨む人です。強い責任感を持ち、仕事に対して全力を尽くします。また組織の中でリーダーシップを発揮します。他者にも自分にも厳しく、バイタリティを持って行動します。",
+      features:["決断力がある","リーダーシップがある","現実的である"],
+      pros:["仕事が好きである","結果を重視する","決断力がある","時間は厳守する","物事を突き詰めて行う","諦めずに最後までやる","目標がはっきりしている","だらだら過ごさない","素早く行動に移す","リーダーの風格がある","簡潔に説明を行う","的確かつ迅速に対応する"],
+      cons:["強い印象を与える","自己主張が強い","圧力的である","冷たい人と思われがち","横柄に見られることがある","感情的になりやすい","一人で先走る傾向がある","過度に仕切る","やや柔軟さに欠ける","シビアに考えすぎる","周りに合わせるのが苦手","攻撃的ととられることがある"],
+      quadrant: { row:0, col:1 }
+    }
+  };
+  var LETTERS = ["A","B","C","D"];
+
+  var idx = 0;
+  var answers = QUESTIONS.map(function(){ return { most:null, least:null }; });
+
+  var screenIntro = document.getElementById('screen-intro');
+  var screenQuiz = document.getElementById('screen-quiz');
+  var screenResult = document.getElementById('screen-result');
+
+  document.getElementById('btn-start').addEventListener('click', function(){
+    show(screenQuiz);
+    renderQuestion();
+  });
+  document.getElementById('btn-back').addEventListener('click', goBack);
+  document.getElementById('btn-next').addEventListener('click', goNext);
+  document.getElementById('btn-restart').addEventListener('click', restart);
+
+  function show(el){
+    [screenIntro, screenQuiz, screenResult].forEach(function(s){ s.classList.add('hidden'); s.classList.remove('fade'); });
+    el.classList.remove('hidden');
+    void el.offsetWidth;
+    el.classList.add('fade');
+  }
+
+  function renderQuestion(){
+    var q = QUESTIONS[idx];
+    var a = answers[idx];
+    document.getElementById('q-index').textContent = String(idx+1).padStart(2,'0');
+    document.getElementById('progress-fill').style.width = Math.round((idx/QUESTIONS.length)*100) + '%';
+
+    var list = document.getElementById('option-list');
+    list.innerHTML = '';
+    LETTERS.forEach(function(letter){
+      var row = document.createElement('div');
+      row.className = 'option-row';
+      if (a.most === letter) row.classList.add('is-most');
+      if (a.least === letter) row.classList.add('is-least');
+
+      var letterEl = document.createElement('div');
+      letterEl.className = 'option-letter';
+      letterEl.textContent = letter;
+
+      var textEl = document.createElement('div');
+      textEl.className = 'option-text';
+      textEl.textContent = q[letter];
+
+      var toggles = document.createElement('div');
+      toggles.className = 'option-toggles';
+
+      var mostBtn = document.createElement('button');
+      mostBtn.className = 'toggle-btn';
+      mostBtn.textContent = '①';
+      if (a.most === letter) mostBtn.classList.add('active-most');
+      mostBtn.addEventListener('click', function(){ selectMost(letter); });
+
+      var leastBtn = document.createElement('button');
+      leastBtn.className = 'toggle-btn';
+      leastBtn.textContent = '②';
+      if (a.least === letter) leastBtn.classList.add('active-least');
+      leastBtn.addEventListener('click', function(){ selectLeast(letter); });
+
+      toggles.appendChild(mostBtn);
+      toggles.appendChild(leastBtn);
+      row.appendChild(letterEl);
+      row.appendChild(textEl);
+      row.appendChild(toggles);
+      list.appendChild(row);
+    });
+
+    updateNextButton();
+  }
+
+  function selectMost(letter){
+    var a = answers[idx];
+    a.most = letter;
+    if (a.least === letter) a.least = null;
+    renderQuestion();
+  }
+  function selectLeast(letter){
+    var a = answers[idx];
+    a.least = letter;
+    if (a.most === letter) a.most = null;
+    renderQuestion();
+  }
+
+  function updateNextButton(){
+    var a = answers[idx];
+    var btn = document.getElementById('btn-next');
+    btn.disabled = !(a.most && a.least);
+    btn.textContent = (idx === QUESTIONS.length - 1) ? '結果を見る' : '次へ';
+  }
+
+  function goNext(){
+    if (idx === QUESTIONS.length - 1) {
+      showResult();
+    } else {
+      idx++;
+      renderQuestion();
+    }
+  }
+  function goBack(){
+    if (idx === 0) {
+      show(screenIntro);
+    } else {
+      idx--;
+      renderQuestion();
+    }
+  }
+
+  function computeScores(){
+    var tally = { A:{most:0,least:0}, B:{most:0,least:0}, C:{most:0,least:0}, D:{most:0,least:0} };
+    answers.forEach(function(a){
+      if (a.most) tally[a.most].most++;
+      if (a.least) tally[a.least].least++;
+    });
+    var scores = {};
+    LETTERS.forEach(function(l){ scores[l] = tally[l].most*4 - tally[l].least*4; });
+    return scores;
+  }
+
+  function showResult(){
+    var scores = computeScores();
+    var maxAbs = Math.max(4, Math.abs(scores.A), Math.abs(scores.B), Math.abs(scores.C), Math.abs(scores.D));
+    var sorted = LETTERS.slice().sort(function(a,b){ return scores[b]-scores[a]; });
+    var top = sorted[0];
+    var t = TYPES[top];
+
+    document.getElementById('result-hero').style.background = t.bg;
+    document.getElementById('result-label').style.color = t.color;
+    document.getElementById('result-type').style.color = t.color;
+    document.getElementById('result-type').textContent = t.name;
+    document.getElementById('result-en').style.color = t.color;
+    document.getElementById('result-en').textContent = t.en.toUpperCase();
+    var wantsEl = document.getElementById('result-wants');
+    wantsEl.style.color = t.color;
+    wantsEl.textContent = '《 ' + t.wants + ' 》';
+    document.getElementById('result-desc').textContent = t.desc;
+    var chipsEl = document.getElementById('result-chips');
+    chipsEl.innerHTML = '';
+    chipsEl.style.color = t.color;
+    var circleNums = ['①','②','③'];
+    t.features.forEach(function(f, i){
+      var chip = document.createElement('span');
+      chip.className = 'result-hero-chip';
+      chip.textContent = circleNums[i] + f;
+      chipsEl.appendChild(chip);
+    });
+
+    var grid = document.getElementById('quadrant-grid');
+    grid.innerHTML = '';
+    var order = LETTERS.slice();
+    order.sort(function(l1,l2){
+      var t1=TYPES[l1].quadrant, t2=TYPES[l2].quadrant;
+      if (t1.row !== t2.row) return t1.row - t2.row;
+      return t1.col - t2.col;
+    });
+    order.forEach(function(letter){
+      var info = TYPES[letter];
+      var cell = document.createElement('div');
+      cell.className = 'quad-cell' + (letter===top ? ' is-top' : '');
+      cell.style.background = info.bg;
+      cell.style.color = info.color;
+      cell.innerHTML =
+        '<div class="quad-name">' + info.name.replace('タイプ','') + '</div>' +
+        '<div class="quad-en">' + info.en + '</div>' +
+        '<div class="quad-score-box">' +
+          '<div class="quad-score-label">' + letter + 'の合計点</div>' +
+          '<div class="quad-score-num">' + (scores[letter]>0? '+'+scores[letter] : scores[letter]) + '</div>' +
+        '</div>';
+      grid.appendChild(cell);
+    });
+
+    var gaugeBlock = document.getElementById('gauge-block');
+    gaugeBlock.innerHTML = '';
+    sorted.forEach(function(letter){
+      var val = scores[letter];
+      var info = TYPES[letter];
+      var pct = Math.max(4, (Math.abs(val)/maxAbs)*100);
+
+      var row = document.createElement('div');
+      var head = document.createElement('div');
+      head.className = 'gauge-head';
+      head.innerHTML =
+        '<span class="gauge-letter" style="color:' + info.color + '">' + letter + '</span>' +
+        '<span class="gauge-name">' + info.name + '</span>' +
+        '<span class="gauge-score" style="color:' + info.color + '">' + (val>0? '+'+val : val) + '</span>';
+
+      var track = document.createElement('div');
+      track.className = 'gauge-track';
+      var fill = document.createElement('div');
+      fill.className = 'gauge-fill';
+      fill.style.background = info.color;
+      track.appendChild(fill);
+
+      row.appendChild(head);
+      row.appendChild(track);
+      gaugeBlock.appendChild(row);
+
+      requestAnimationFrame(function(){ fill.style.width = pct + '%'; });
+    });
+
+    var detail = document.getElementById('detail-block');
+    var prosHtml = t.pros.map(function(p){ return '<li>' + p + '</li>'; }).join('');
+    var consHtml = t.cons.map(function(p){ return '<li>' + p + '</li>'; }).join('');
+    detail.innerHTML =
+      '<h2 style="color:' + t.color + '">' + t.name + 'の長所・短所</h2>' +
+      '<div class="detail-cols">' +
+        '<div>' +
+          '<span class="detail-col-title" style="background:' + t.bg + '; color:' + t.color + '">長所</span>' +
+          '<ul class="detail-list">' + prosHtml + '</ul>' +
+        '</div>' +
+        '<div>' +
+          '<span class="detail-col-title" style="background:' + t.bg + '; color:' + t.color + '">短所</span>' +
+          '<ul class="detail-list">' + consHtml + '</ul>' +
+        '</div>' +
+      '</div>';
+
+    var legendGrid = document.getElementById('legend-grid');
+    legendGrid.innerHTML = '';
+    LETTERS.forEach(function(letter){
+      var info = TYPES[letter];
+      var card = document.createElement('div');
+      card.className = 'legend-card';
+      card.style.borderColor = info.color;
+      card.innerHTML =
+        '<div class="legend-top">' +
+          '<span class="legend-letter" style="color:' + info.color + '">' + letter + '</span>' +
+          '<span class="legend-name">' + info.name + '</span>' +
+        '</div>' +
+        '<div class="legend-en">' + info.en + '</div>' +
+        '<div class="legend-wants" style="background:' + info.bg + '; color:' + info.color + '">《 ' + info.wants + ' 》</div>' +
+        '<div class="legend-desc">' + info.desc + '</div>';
+      legendGrid.appendChild(card);
+    });
+
+    show(screenResult);
+  }
+
+  function restart(){
+    idx = 0;
+    answers = QUESTIONS.map(function(){ return { most:null, least:null }; });
+    show(screenIntro);
+  }
+</script>
+</body>
+</html>
